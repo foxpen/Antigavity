@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formula One — Push The Limit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Archivo:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #E8001D;
+      --red-dim: rgba(232, 0, 29, 0.12);
+      --red-glow: 0 0 32px rgba(232,0,29,0.45);
+      --bg: #030303;
+      --surface: rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.08);
+      --text: #F0F0F0;
+      --muted: rgba(240,240,240,0.45);
+    }
+
+    html { scroll-behavior: auto; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      overflow-x: hidden;
+    }
+
+    ::selection { background: var(--red); color: #fff; }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #080808; }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--red), #ff4d63);
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover { box-shadow: var(--red-glow); }
+
+    /* ── Loader ── */
+    #loader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--bg);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 20px;
+      transition: opacity 0.7s ease, visibility 0.7s ease;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .loader-logo {
+      font-family: 'Archivo', sans-serif;
+      font-weight: 900; font-size: 52px;
+      letter-spacing: -0.05em; text-transform: uppercase;
+      line-height: 1;
+    }
+    .loader-logo em { color: var(--red); font-style: normal; }
+    .loader-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--muted); margin-top: -8px;
+    }
+    .loader-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--muted);
+      margin-top: 8px;
+    }
+    .loader-bar-wrap {
+      width: 200px; height: 2px;
+      background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden;
+    }
+    .loader-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--red), #ff4d63);
+      border-radius: 99px;
+      box-shadow: 0 0 14px rgba(232,0,29,0.7);
+      transition: width 0.2s ease;
+    }
+
+    /* ── Scroll progress ── */
+    #scroll-progress {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      z-index: 1000; pointer-events: none;
+    }
+    #scroll-progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--red), #ff6b7a);
+      box-shadow: 0 0 10px rgba(232,0,29,0.8);
+    }
+
+    /* ── Starscape ── */
+    #starscape {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none; opacity: 0.55;
+    }
+
+    /* ── BG grid ── */
+    .bg-grid {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(232,0,29,0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,0,29,0.022) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    /* ── Orbs ── */
+    .orb {
+      position: fixed; border-radius: 50%;
+      filter: blur(150px); pointer-events: none; z-index: 0;
+    }
+    .orb-1 {
+      width: 800px; height: 800px; top: -350px; left: -350px;
+      background: rgba(232,0,29,0.07);
+      animation: orbFloat 9s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 600px; height: 600px; bottom: -250px; right: -250px;
+      background: rgba(180,0,0,0.05);
+      animation: orbFloat 12s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes orbFloat {
+      from { transform: translate(0,0) scale(1); }
+      to { transform: translate(40px,25px) scale(1.06); }
+    }
+
+    /* ── Navbar ── */
+    #navbar {
+      position: fixed; top: 14px; left: 0; right: 0;
+      z-index: 500; padding: 0 20px;
+      display: flex; justify-content: center;
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; max-width: 1200px;
+      padding: 14px 28px;
+      background: transparent; border: 1px solid transparent;
+      border-radius: 0;
+      transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+    }
+    .nav-inner.scrolled {
+      max-width: 860px;
+      background: rgba(3,3,3,0.88);
+      backdrop-filter: blur(24px) saturate(180%);
+      border-color: var(--border);
+      border-radius: 99px;
+      padding: 11px 24px;
+    }
+    .nav-logo {
+      font-family: 'Archivo', sans-serif;
+      font-weight: 900; font-size: 22px;
+      letter-spacing: -0.05em; text-transform: uppercase;
+      text-decoration: none; color: var(--text);
+      display: flex; align-items: baseline; gap: 2px;
+    }
+    .nav-logo em { color: var(--red); font-style: normal; }
+    .nav-links {
+      display: flex; gap: 28px; list-style: none;
+    }
+    .nav-links a {
+      color: var(--muted); text-decoration: none;
+      font-size: 14px; font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      background: var(--red); color: #fff;
+      padding: 8px 22px; border-radius: 99px;
+      font-size: 13px; font-weight: 700;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .nav-cta:hover { box-shadow: var(--red-glow); transform: translateY(-1px); }
+    @media (max-width: 768px) { .nav-links { display: none; } }
+
+    /* ── General ── */
+    .section { position: relative; z-index: 1; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 28px; }
+
+    /* ── Hero ── */
+    #hero {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;
+      padding: 120px 24px 100px;
+      position: relative; z-index: 1;
+    }
+    .hero-inner { max-width: 900px; }
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--red-dim);
+      border: 1px solid rgba(232,0,29,0.28);
+      color: var(--red);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+      padding: 7px 18px; border-radius: 99px; margin-bottom: 36px;
+    }
+    .hero-tag::before { content: '▶'; font-size: 7px; }
+    h1.hero-title {
+      font-family: 'Archivo', sans-serif;
+      font-size: clamp(72px, 14vw, 160px);
+      font-weight: 900; line-height: 0.85;
+      letter-spacing: -0.045em; text-transform: uppercase;
+      margin-bottom: 32px;
+    }
+    h1.hero-title .red { color: var(--red); }
+    .hero-sub {
+      font-family: 'Archivo', sans-serif;
+      font-size: clamp(16px, 2vw, 20px);
+      color: var(--muted); line-height: 1.65;
+      max-width: 540px; margin: 0 auto 48px;
+    }
+    .hero-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--red); color: #fff; border: none;
+      padding: 17px 40px; border-radius: 99px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-primary:hover { box-shadow: var(--red-glow); transform: translateY(-2px); }
+    .btn-secondary {
+      background: transparent; color: var(--text);
+      border: 1px solid var(--border);
+      padding: 17px 40px; border-radius: 99px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px; font-weight: 600;
+      cursor: pointer; text-decoration: none;
+      transition: all 0.2s; backdrop-filter: blur(10px);
+    }
+    .btn-secondary:hover { border-color: rgba(255,255,255,0.28); transform: translateY(-2px); }
+    .scroll-hint {
+      position: absolute; bottom: 44px; left: 50%;
+      transform: translateX(-50%);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; color: var(--muted);
+      letter-spacing: 0.14em; text-transform: uppercase;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      animation: hintFade 2s ease-in-out infinite;
+    }
+    .scroll-arrow {
+      width: 20px; height: 20px;
+      border-right: 2px solid rgba(232,0,29,0.55);
+      border-bottom: 2px solid rgba(232,0,29,0.55);
+      transform: rotate(45deg);
+      animation: arrowBounce 1.6s ease-in-out infinite;
+    }
+    @keyframes hintFade { 0%,100%{opacity:0.4;} 50%{opacity:0.9;} }
+    @keyframes arrowBounce {
+      0%,100%{transform:rotate(45deg) translate(0,0);}
+      50%{transform:rotate(45deg) translate(5px,5px);}
+    }
+
+    /* ── Scroll animation section ── */
+    #scroll-section { height: 350vh; position: relative; }
+    @media (max-width: 768px) { #scroll-section { height: 260vh; } }
+
+    .sticky-wrap {
+      position: sticky; top: 0;
+      width: 100%; height: 100vh;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #main-canvas { display: block; position: absolute; inset: 0; }
+
+    /* ── Annotation cards ── */
+    .anno-card {
+      position: absolute;
+      background: rgba(3,3,3,0.85);
+      backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(232,0,29,0.22);
+      border-radius: 18px; padding: 20px 24px;
+      max-width: 280px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+      z-index: 10;
+    }
+    .anno-card.left  { left: 28px; top: 50%; transform: translateY(-42%) scale(0.95); }
+    .anno-card.right { right: 28px; top: 50%; transform: translateY(-42%) scale(0.95); }
+    .anno-card.bot-left { left: 28px; bottom: 80px; transform: translateY(14px) scale(0.95); }
+    .anno-card.top-right { right: 28px; top: 80px; transform: translateY(-14px) scale(0.95); }
+
+    .anno-card.visible { opacity: 1; }
+    .anno-card.left.visible  { transform: translateY(-50%) scale(1); }
+    .anno-card.right.visible { transform: translateY(-50%) scale(1); }
+    .anno-card.bot-left.visible { transform: translateY(0) scale(1); }
+    .anno-card.top-right.visible { transform: translateY(0) scale(1); }
+
+    .anno-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--red);
+      margin-bottom: 7px;
+    }
+    .anno-title { font-weight: 700; font-size: 15px; margin-bottom: 7px; line-height: 1.2; }
+    .anno-desc { font-size: 13px; color: var(--muted); line-height: 1.55; }
+    .anno-stat {
+      display: flex; align-items: baseline; gap: 5px;
+      margin-top: 14px; padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .anno-stat-num {
+      font-family: 'Archivo', sans-serif;
+      font-size: 32px; font-weight: 900;
+      color: var(--red); line-height: 1;
+    }
+    .anno-stat-label { font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 768px) {
+      .anno-card {
+        left: 10px !important; right: 10px !important; max-width: none;
+        bottom: 16px !important; top: auto !important;
+        transform: translateY(12px) scale(0.96) !important;
+        padding: 12px 16px;
+        flex-direction: row; display: flex; align-items: center; gap: 12px;
+      }
+      .anno-card.visible { transform: translateY(0) scale(1) !important; }
+      .anno-desc, .anno-stat { display: none; }
+      .anno-title { margin: 0; font-size: 14px; }
+    }
+
+    /* ── Specs ── */
+    #specs {
+      padding: 120px 0;
+      background: linear-gradient(180deg, transparent, rgba(232,0,29,0.04) 50%, transparent);
+    }
+    .specs-grid {
+      display: grid; grid-template-columns: repeat(4,1fr); gap: 1px;
+      background: var(--border); border: 1px solid var(--border);
+    }
+    @media (max-width: 768px) { .specs-grid { grid-template-columns: repeat(2,1fr); } }
+    .spec-item {
+      padding: 52px 32px; text-align: center;
+      background: var(--bg); position: relative; overflow: hidden;
+    }
+    .spec-item::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--red), transparent);
+      opacity: 0; transition: opacity 0.4s;
+    }
+    .spec-item.counted::before { opacity: 1; }
+    .spec-number {
+      font-family: 'Archivo', sans-serif;
+      font-size: clamp(44px, 5.5vw, 76px);
+      font-weight: 900; line-height: 1;
+      color: var(--red); margin-bottom: 10px;
+      transition: text-shadow 0.3s;
+    }
+    .spec-item.counting .spec-number {
+      text-shadow: 0 0 24px rgba(232,0,29,0.55);
+    }
+    .spec-suffix { font-size: 0.45em; font-weight: 400; color: var(--muted); }
+    .spec-label {
+      color: var(--muted); font-size: 13px;
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+
+    /* ── Features ── */
+    #features { padding: 120px 0; }
+    .section-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--red); margin-bottom: 16px;
+    }
+    .section-title {
+      font-family: 'Archivo', sans-serif;
+      font-size: clamp(38px, 5vw, 64px);
+      font-weight: 900; letter-spacing: -0.035em;
+      text-transform: uppercase; line-height: 0.92;
+      margin-bottom: 64px;
+    }
+    .features-grid {
+      display: grid; grid-template-columns: repeat(2,1fr); gap: 16px;
+    }
+    @media (max-width: 768px) { .features-grid { grid-template-columns: 1fr; } }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px; padding: 40px;
+      backdrop-filter: blur(20px);
+      position: relative; overflow: hidden;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .feature-card::after {
+      content: ''; position: absolute; inset: 0; border-radius: 20px;
+      background: radial-gradient(circle at 0 0, rgba(232,0,29,0.07), transparent 60%);
+      opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    }
+    .feature-card:hover { border-color: rgba(232,0,29,0.3); transform: translateY(-4px); }
+    .feature-card:hover::after { opacity: 1; }
+    .feature-icon {
+      width: 46px; height: 46px;
+      background: var(--red-dim); border: 1px solid rgba(232,0,29,0.25);
+      border-radius: 13px; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; margin-bottom: 24px;
+    }
+    .feature-title {
+      font-family: 'Archivo', sans-serif;
+      font-size: 22px; font-weight: 800;
+      letter-spacing: -0.02em; margin-bottom: 14px;
+    }
+    .feature-desc { color: var(--muted); font-size: 15px; line-height: 1.65; }
+
+    /* ── CTA section ── */
+    #cta-section {
+      padding: 140px 0; text-align: center;
+      background: radial-gradient(ellipse at center, rgba(232,0,29,0.09) 0%, transparent 70%);
+    }
+    .cta-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--red); margin-bottom: 24px;
+    }
+    .cta-title {
+      font-family: 'Archivo', sans-serif;
+      font-size: clamp(44px, 8vw, 100px);
+      font-weight: 900; letter-spacing: -0.04em;
+      text-transform: uppercase; line-height: 0.88;
+      margin-bottom: 28px;
+    }
+    .cta-title .red { color: var(--red); }
+    .cta-sub { color: var(--muted); font-size: 18px; margin-bottom: 52px; line-height: 1.6; }
+
+    /* ── 3D Card Scanner ── */
+    #card-scanner { padding: 120px 0; text-align: center; }
+    #card-wrap {
+      width: 100%; height: 520px;
+      position: relative; margin-top: 60px;
+      cursor: grab;
+    }
+    #card-wrap:active { cursor: grabbing; }
+    #card-canvas { width: 100%; height: 100%; display: block; }
+    .card-label {
+      position: absolute; bottom: 40px; left: 50%;
+      transform: translateX(-50%);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--muted);
+      background: rgba(3,3,3,0.7); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 99px;
+      padding: 8px 20px; white-space: nowrap;
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 64px 0 40px; text-align: center;
+      color: var(--muted); font-size: 13px;
+      position: relative; z-index: 1;
+    }
+    .footer-logo {
+      font-family: 'Archivo', sans-serif;
+      font-weight: 900; font-size: 32px;
+      letter-spacing: -0.05em; text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    .footer-logo em { color: var(--red); font-style: normal; }
+    .footer-links {
+      display: flex; gap: 32px; justify-content: center;
+      list-style: none; margin-bottom: 36px; flex-wrap: wrap;
+    }
+    .footer-links a {
+      color: var(--muted); text-decoration: none;
+      font-size: 14px; transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--text); }
+    .footer-copy { opacity: 0.5; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+<!-- Loader -->
+<div id="loader">
+  <div class="loader-logo">F<em>1</em></div>
+  <div class="loader-sub">Formula One</div>
+  <div class="loader-text" id="loader-text">Initializing — 0%</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+</div>
+
+<!-- Scroll progress -->
+<div id="scroll-progress"><div id="scroll-progress-fill"></div></div>
+
+<!-- Starscape -->
+<canvas id="starscape"></canvas>
+<div class="bg-grid"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- Navbar -->
+<nav id="navbar">
+  <div class="nav-inner" id="nav-inner">
+    <a class="nav-logo" href="#">F<em>1</em></a>
+    <ul class="nav-links">
+      <li><a href="#scroll-section">The Machine</a></li>
+      <li><a href="#specs">Performance</a></li>
+      <li><a href="#features">Engineering</a></li>
+    </ul>
+    <a class="nav-cta" href="#cta-section">Book Tour</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section id="hero" class="section">
+  <div class="hero-inner">
+    <div class="hero-tag">Formula One Engineering</div>
+    <h1 class="hero-title">PUSH<br>THE<br><span class="red">LIMIT</span></h1>
+    <p class="hero-sub">Where aerodynamics meets obsession, and milliseconds decide dynasties. Experience the most advanced racing machine ever built.</p>
+    <div class="hero-btns">
+      <a class="btn-primary" href="#scroll-section">Explore the Machine</a>
+      <a class="btn-secondary" href="#features">Engineering Detail</a>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <span>Scroll to explore</span>
+    <div class="scroll-arrow"></div>
+  </div>
+</section>
+
+<!-- Scroll Animation -->
+<section id="scroll-section" class="section">
+  <div class="sticky-wrap" id="sticky-wrap">
+    <canvas id="main-canvas"></canvas>
+
+    <!-- Card 1: Front Wing -->
+    <div class="anno-card left" data-show="0.06" data-hide="0.22" id="c1">
+      <div class="anno-num">01 — Aerodynamics</div>
+      <div class="anno-title">Front Wing System</div>
+      <div class="anno-desc">3,000 kg of downforce generated at 300 km/h. Every flap angle tuned to the millimeter in the wind tunnel.</div>
+      <div class="anno-stat">
+        <span class="anno-stat-num">3,000</span>
+        <span class="anno-stat-label">kg downforce</span>
+      </div>
+    </div>
+
+    <!-- Card 2: Power Unit -->
+    <div class="anno-card right" data-show="0.24" data-hide="0.40" id="c2">
+      <div class="anno-num">02 — Power Unit</div>
+      <div class="anno-title">V6 Hybrid Engine</div>
+      <div class="anno-desc">1,000+ horsepower from 1.6 litres. The most thermally efficient power unit in the history of motorsport.</div>
+      <div class="anno-stat">
+        <span class="anno-stat-num">1,000+</span>
+        <span class="anno-stat-label">horsepower</span>
+      </div>
+    </div>
+
+    <!-- Card 3: Monocoque -->
+    <div class="anno-card left" data-show="0.42" data-hide="0.57" id="c3">
+      <div class="anno-num">03 — Structure</div>
+      <div class="anno-title">Carbon Monocoque</div>
+      <div class="anno-desc">Weighs just 45 kg. Survives 200g impact loads. The lightest and safest racing survival cell ever created.</div>
+      <div class="anno-stat">
+        <span class="anno-stat-num">45</span>
+        <span class="anno-stat-label">kg chassis weight</span>
+      </div>
+    </div>
+
+    <!-- Card 4: DRS -->
+    <div class="anno-card right" data-show="0.59" data-hide="0.74" id="c4">
+      <div class="anno-num">04 — DRS</div>
+      <div class="anno-title">Drag Reduction System</div>
+      <div class="anno-desc">Rear wing opens in 0.1 seconds, cutting drag and adding up to 20 km/h of top speed on the straight.</div>
+      <div class="anno-stat">
+        <span class="anno-stat-num">+20</span>
+        <span class="anno-stat-label">km/h on straights</span>
+      </div>
+    </div>
+
+    <!-- Card 5: Tires -->
+    <div class="anno-card bot-left" data-show="0.76" data-hide="0.90" id="c5">
+      <div class="anno-num">05 — Contact Patch</div>
+      <div class="anno-title">Pirelli Slick Tires</div>
+      <div class="anno-desc">Operating window: 80–120°C. Generating lateral forces five times the car's own weight through every corner.</div>
+      <div class="anno-stat">
+        <span class="anno-stat-num">5×</span>
+        <span class="anno-stat-label">lateral G force</span>
+      </div>
+    </div>
+
+    <!-- Card 6: Complete -->
+    <div class="anno-card top-right" data-show="0.91" data-hide="1.01" id="c6">
+      <div class="anno-num">06 — Complete</div>
+      <div class="anno-title">The Full Machine</div>
+      <div class="anno-desc">Over 80,000 components. 740 kg race-ready. Assembled by the world's finest engineers. Built to win.</div>
+      <div class="anno-stat">
+        <span class="anno-stat-num">80K</span>
+        <span class="anno-stat-label">total components</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Specs -->
+<section id="specs" class="section">
+  <div class="container">
+    <div class="specs-grid">
+      <div class="spec-item" data-target="1000">
+        <div class="spec-number"><span class="spec-val">0</span><span class="spec-suffix">+ HP</span></div>
+        <div class="spec-label">Peak Power</div>
+      </div>
+      <div class="spec-item" data-target="340">
+        <div class="spec-number"><span class="spec-val">0</span><span class="spec-suffix"> km/h</span></div>
+        <div class="spec-label">Top Speed</div>
+      </div>
+      <div class="spec-item" data-target="24" data-is-decimal="true">
+        <div class="spec-number"><span class="spec-val">0</span><span class="spec-suffix">.4s</span></div>
+        <div class="spec-label">0–100 km/h Sprint</div>
+      </div>
+      <div class="spec-item" data-target="15">
+        <div class="spec-number"><span class="spec-val">0</span><span class="spec-suffix"> sec pitstop</span></div>
+        <div class="spec-label">Pit Lane Record</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" class="section">
+  <div class="container">
+    <div class="section-eyebrow">Engineering Excellence</div>
+    <div class="section-title">Built at the<br><span style="color:var(--red)">Edge of Physics</span></div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🌀</div>
+        <div class="feature-title">Aerodynamic Mastery</div>
+        <div class="feature-desc">Over 20,000 CFD simulations per year refine every surface, channel, and vortex generator. Air is the fuel that makes downforce — and every molecule is sculpted with intent.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Hybrid Power Unit</div>
+        <div class="feature-desc">MGU-K and MGU-H recover and deploy kinetic and thermal energy in real time, achieving thermal efficiency above 50% — more than twice what any road car achieves.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🏗</div>
+        <div class="feature-title">Carbon Construction</div>
+        <div class="feature-desc">Every structural element is hand-laid in aerospace-grade carbon fibre composite. The monocoque weighs less than a bicycle yet absorbs crash loads that would flatten a tank.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔬</div>
+        <div class="feature-title">Precision Engineering</div>
+        <div class="feature-desc">Tolerances measured in microns. Over 80,000 components assembled by hand per season. Every bolt torqued to specification. Every surface verified by laser. Perfection is the only standard.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta-section" class="section">
+  <div class="container">
+    <div class="cta-eyebrow">Get Closer</div>
+    <div class="cta-title">EXPERIENCE<br>THE <span class="red">MACHINE</span></div>
+    <p class="cta-sub">Step inside the factory. See where world championships are forged.</p>
+    <div class="hero-btns">
+      <a class="btn-primary" href="#">Book Factory Tour</a>
+      <a class="btn-secondary" href="#">View Full Specs</a>
+    </div>
+  </div>
+</section>
+
+<!-- 3D Card Scanner -->
+<section id="card-scanner" class="section">
+  <div class="container">
+    <div class="section-eyebrow">Exclusive Access</div>
+    <div class="section-title">YOUR <span style="color:var(--red)">PADDOCK PASS</span></div>
+    <div id="card-wrap">
+      <canvas id="card-canvas"></canvas>
+      <div class="card-label">Drag to rotate</div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <div class="footer-logo">F<em>1</em></div>
+    <ul class="footer-links">
+      <li><a href="#">The Machine</a></li>
+      <li><a href="#">Performance</a></li>
+      <li><a href="#">Engineering</a></li>
+      <li><a href="#">Factory Tour</a></li>
+    </ul>
+    <p class="footer-copy">© 2026 Formula One. All rights reserved. Engineered to win.</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ══════════════════════════════════════════
+// STARSCAPE
+// ══════════════════════════════════════════
+(function () {
+  const c = document.getElementById('starscape');
+  const ctx = c.getContext('2d');
+  const stars = [];
+  function resize() { c.width = innerWidth; c.height = innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+  for (let i = 0; i < 200; i++) {
+    stars.push({
+      x: Math.random(), y: Math.random(),
+      r: Math.random() * 1.4 + 0.2,
+      base: Math.random() * 0.55 + 0.1,
+      ts: Math.random() * 0.018 + 0.004,
+      tp: Math.random() * Math.PI * 2,
+      dx: (Math.random() - 0.5) * 0.00004,
+      dy: (Math.random() - 0.5) * 0.00004,
+    });
+  }
+  let t = 0;
+  (function draw() {
+    requestAnimationFrame(draw);
+    ctx.clearRect(0, 0, c.width, c.height);
+    t++;
+    stars.forEach(s => {
+      s.x = (s.x + s.dx + 1) % 1;
+      s.y = (s.y + s.dy + 1) % 1;
+      const a = s.base * (0.55 + 0.45 * Math.sin(t * s.ts + s.tp));
+      ctx.beginPath();
+      ctx.arc(s.x * c.width, s.y * c.height, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${a})`;
+      ctx.fill();
+    });
+  })();
+})();
+
+// ══════════════════════════════════════════
+// FRAME LOADER + CANVAS SCROLL
+// ══════════════════════════════════════════
+const TOTAL = 145;
+const framePath = i => `frames/frame_${String(i).padStart(4, '0')}.jpg`;
+const imgs = new Array(TOTAL);
+let loaded = 0;
+
+const loaderEl  = document.getElementById('loader');
+const loaderBar = document.getElementById('loader-bar');
+const loaderTxt = document.getElementById('loader-text');
+
+for (let i = 1; i <= TOTAL; i++) {
+  const img = new Image();
+  img.onload = img.onerror = () => {
+    loaded++;
+    const p = Math.round((loaded / TOTAL) * 100);
+    loaderBar.style.width = p + '%';
+    loaderTxt.textContent = `Loading — ${p}%`;
+    if (loaded === TOTAL) { loaderEl.classList.add('hidden'); initCanvas(); }
+  };
+  img.src = framePath(i);
+  imgs[i - 1] = img;
+}
+
+const canvas  = document.getElementById('main-canvas');
+const ctx     = canvas.getContext('2d');
+const section = document.getElementById('scroll-section');
+const annoCards = document.querySelectorAll('.anno-card');
+
+let curFrame   = 0;
+let pending    = false;
+let snapLocked = false;
+let lastProg   = 0;
+
+const SNAP_ZONE = 0.026;
+const HOLD_MS   = 580;
+
+const snapPoints = Array.from(annoCards).map(c => ({
+  show: parseFloat(c.dataset.show),
+  el: c,
+  fired: false,
+}));
+
+function resizeCanvas() {
+  const dpr = devicePixelRatio || 1;
+  const w = innerWidth, h = innerHeight;
+  canvas.width  = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width  = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.scale(dpr, dpr);
+}
+
+function drawFrame(idx) {
+  const img = imgs[idx];
+  if (!img || !img.complete) return;
+  const cw = canvas.width  / (devicePixelRatio || 1);
+  const ch = canvas.height / (devicePixelRatio || 1);
+  const iw = img.naturalWidth  || 1920;
+  const ih = img.naturalHeight || 1080;
+  ctx.clearRect(0, 0, cw, ch);
+  const mobile = innerWidth < 768;
+  if (!mobile) {
+    const sc = Math.max(cw / iw, ch / ih);
+    const dw = iw * sc, dh = ih * sc;
+    ctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+  } else {
+    const sc = Math.min(cw / iw, ch / ih) * 1.18;
+    const dw = iw * sc, dh = ih * sc;
+    ctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+  }
+}
+
+function getProgress() {
+  const top   = section.getBoundingClientRect().top;
+  const total = section.offsetHeight - innerHeight;
+  return Math.min(Math.max(-top / total, 0), 1);
+}
+
+function updateAnno(p) {
+  annoCards.forEach(c => {
+    const show = parseFloat(c.dataset.show);
+    const hide = parseFloat(c.dataset.hide);
+    c.classList.toggle('visible', p >= show && p < hide);
+  });
+}
+
+function trySnap(p) {
+  if (snapLocked) return;
+  for (const sp of snapPoints) {
+    const d = Math.abs(p - sp.show);
+    if (d < SNAP_ZONE && !sp.fired && p > lastProg) {
+      sp.fired = true;
+      snapLocked = true;
+      const secTop = section.getBoundingClientRect().top + scrollY;
+      const range  = section.offsetHeight - innerHeight;
+      window.scrollTo({ top: secTop + sp.show * range });
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => {
+        document.body.style.overflow = '';
+        snapLocked = false;
+      }, HOLD_MS);
+      return;
+    }
+    if (p < sp.show - SNAP_ZONE * 1.5) sp.fired = false;
+  }
+}
+
+function onScroll() {
+  // Global scroll progress bar
+  const total = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById('scroll-progress-fill').style.width =
+    (scrollY / total * 100) + '%';
+
+  // Navbar pill
+  document.getElementById('nav-inner').classList.toggle('scrolled', scrollY > 70);
+
+  // Canvas
+  const p = getProgress();
+  updateAnno(p);
+  trySnap(p);
+  const fi = Math.min(Math.floor(p * TOTAL), TOTAL - 1);
+  if (fi !== curFrame) {
+    curFrame = fi;
+    if (!pending) {
+      pending = true;
+      requestAnimationFrame(() => { drawFrame(curFrame); pending = false; });
+    }
+  }
+  lastProg = p;
+}
+
+function initCanvas() {
+  resizeCanvas();
+  drawFrame(0);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', () => { resizeCanvas(); drawFrame(curFrame); });
+}
+
+// ══════════════════════════════════════════
+// SPECS COUNT-UP
+// ══════════════════════════════════════════
+function easeOutExpo(t) { return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); }
+
+document.querySelectorAll('.spec-item').forEach((item, i) => {
+  const target = parseInt(item.dataset.target);
+  const valEl  = item.querySelector('.spec-val');
+  let started  = false;
+  new IntersectionObserver(entries => {
+    if (!entries[0].isIntersecting || started) return;
+    started = true;
+    item.classList.add('counting');
+    setTimeout(() => {
+      const start = performance.now();
+      const dur   = 1900;
+      (function tick(now) {
+        const t = Math.min((now - start) / dur, 1);
+        valEl.textContent = Math.round(easeOutExpo(t) * target);
+        if (t < 1) requestAnimationFrame(tick);
+        else {
+          valEl.textContent = target;
+          item.classList.remove('counting');
+          item.classList.add('counted');
+        }
+      })(start);
+    }, i * 180);
+  }, { threshold: 0.5 }).observe(item);
+});
+
+// ══════════════════════════════════════════
+// THREE.JS PADDOCK PASS
+// ══════════════════════════════════════════
+(function () {
+  const wrap   = document.getElementById('card-wrap');
+  const canvas = document.getElementById('card-canvas');
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(devicePixelRatio);
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, wrap.clientWidth / wrap.clientHeight, 0.1, 1000);
+  camera.position.z = 5.5;
+
+  // ── Card body ──
+  const cardGeo = new THREE.PlaneGeometry(3.4, 2.1);
+  const cardMat = new THREE.MeshBasicMaterial({
+    color: 0x0c0c0c, side: THREE.DoubleSide,
+    transparent: true, opacity: 0.9,
+  });
+  const cardMesh = new THREE.Mesh(cardGeo, cardMat);
+  scene.add(cardMesh);
+
+  // ── Red accent stripe ──
+  const stripeGeo = new THREE.PlaneGeometry(3.4, 0.12);
+  const stripeMat = new THREE.MeshBasicMaterial({ color: 0xE8001D, side: THREE.DoubleSide });
+  const stripe = new THREE.Mesh(stripeGeo, stripeMat);
+  stripe.position.set(0, 0.72, 0.001);
+  scene.add(stripe);
+
+  // ── Border glow plane ──
+  const bGeo = new THREE.PlaneGeometry(3.5, 2.2);
+  const bMat = new THREE.MeshBasicMaterial({
+    color: 0xE8001D, side: THREE.DoubleSide,
+    transparent: true, opacity: 0.12,
+  });
+  const borderMesh = new THREE.Mesh(bGeo, bMat);
+  borderMesh.position.z = -0.01;
+  scene.add(borderMesh);
+
+  // ── Particle field ──
+  const N = 3500;
+  const pos = new Float32Array(N * 3);
+  const col = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    pos[i*3]   = (Math.random() - 0.5) * 3.2;
+    pos[i*3+1] = (Math.random() - 0.5) * 1.9;
+    pos[i*3+2] = (Math.random() - 0.5) * 0.6 + 0.08;
+    const r = Math.random();
+    if (r > 0.65)      { col[i*3]=0.91; col[i*3+1]=0;    col[i*3+2]=0.11; } // red
+    else if (r > 0.35) { col[i*3]=0.9;  col[i*3+1]=0.9;  col[i*3+2]=0.9;  } // white
+    else               { col[i*3]=0.3;  col[i*3+1]=0.3;  col[i*3+2]=0.35; } // dim
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  pGeo.setAttribute('color',    new THREE.BufferAttribute(col, 3));
+  const pMat = new THREE.PointsMaterial({
+    size: 0.022, vertexColors: true,
+    transparent: true, opacity: 0.85, sizeAttenuation: true,
+  });
+  const points = new THREE.Points(pGeo, pMat);
+  scene.add(points);
+
+  // ── Mouse drag ──
+  let isDrag = false, mx = 0, my = 0, rotX = 0, rotY = 0;
+  wrap.addEventListener('mousedown', e => { isDrag = true; mx = e.clientX; my = e.clientY; });
+  window.addEventListener('mouseup', () => { isDrag = false; });
+  window.addEventListener('mousemove', e => {
+    if (!isDrag) return;
+    rotY += (e.clientX - mx) * 0.006;
+    rotX -= (e.clientY - my) * 0.004;
+    mx = e.clientX; my = e.clientY;
+    rotX = Math.max(-0.55, Math.min(0.55, rotX));
+  });
+  // Touch
+  wrap.addEventListener('touchstart', e => { mx = e.touches[0].clientX; my = e.touches[0].clientY; });
+  wrap.addEventListener('touchmove', e => {
+    rotY += (e.touches[0].clientX - mx) * 0.006;
+    rotX -= (e.touches[0].clientY - my) * 0.004;
+    mx = e.touches[0].clientX; my = e.touches[0].clientY;
+  });
+
+  let t = 0;
+  (function animate() {
+    requestAnimationFrame(animate);
+    t += 0.01;
+    const autoY = isDrag ? 0 : Math.sin(t * 0.45) * 0.12;
+    const autoX = isDrag ? 0 : Math.cos(t * 0.3)  * 0.06;
+    const ry = rotY + autoY, rx = rotX + autoX;
+    cardMesh.rotation.y   = ry; cardMesh.rotation.x   = rx;
+    stripe.rotation.y     = ry; stripe.rotation.x     = rx;
+    borderMesh.rotation.y = ry; borderMesh.rotation.x = rx;
+    points.rotation.y     = ry * 0.85;
+    points.rotation.x     = rx * 0.85;
+    points.rotation.z    += 0.0015;
+    borderMesh.material.opacity = 0.08 + 0.07 * Math.sin(t * 1.8);
+    if (!isDrag) { rotY *= 0.95; rotX *= 0.95; }
+    renderer.render(scene, camera);
+  })();
+
+  window.addEventListener('resize', () => {
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    camera.aspect = wrap.clientWidth / wrap.clientHeight;
+    camera.updateProjectionMatrix();
+  });
+})();
+</script>
+</body>
+</html>
